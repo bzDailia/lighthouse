@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>灯塔</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0d0d0d;
+            color: #f5e6a3;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 10px 30px;
+        }
+
+        h1 {
+            font-size: 3rem;
+            letter-spacing: 8px;
+            text-shadow: 0 0 20px rgba(245, 230, 163, 0.3);
+            margin-bottom: 6px;
+            font-weight: 400;
+        }
+
+        #status {
+            font-size: 1.1rem;
+            color: #b8a87a;
+            min-height: 2rem;
+            margin-bottom: 12px;
+            letter-spacing: 2px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 4px 24px;
+            border-radius: 20px;
+            border: 1px solid rgba(245, 230, 163, 0.08);
+        }
+
+        #display {
+            background: #141414;
+            padding: 20px 25px;
+            border-radius: 12px;
+            border: 1px solid #2a2a2a;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.8), inset 0 0 30px rgba(0, 0, 0, 0.5);
+            font-size: 14px;
+            line-height: 1.4;
+            white-space: pre;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            color: #f5e6a3;
+            min-width: 320px;
+            min-height: 380px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: border-color 0.2s;
+            margin-bottom: 20px;
+            overflow-x: auto;
+        }
+
+        #display.light-on {
+            border-color: #f5e6a3;
+            box-shadow: 0 0 60px rgba(245, 230, 163, 0.08), inset 0 0 40px rgba(245, 230, 163, 0.02);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .ctrl-btn {
+            background: #f5e6a3;
+            color: #0d0d0d;
+            border: none;
+            padding: 12px 32px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: inherit;
+            letter-spacing: 2px;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 20px rgba(245, 230, 163, 0.12);
+            min-width: 120px;
+        }
+
+        .ctrl-btn:hover:not(:disabled) {
+            transform: scale(1.03);
+            background: #fff4c2;
+            box-shadow: 0 6px 30px rgba(245, 230, 163, 0.25);
+        }
+
+        .ctrl-btn:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        .ctrl-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Toast 弹窗 */
+        #toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: rgba(30, 30, 30, 0.95);
+            backdrop-filter: blur(6px);
+            color: #f5e6a3;
+            padding: 14px 36px;
+            border-radius: 12px;
+            border: 1px solid #3a3a3a;
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+            pointer-events: none;
+            z-index: 999;
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6);
+            white-space: nowrap;
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* 灯语表格 */
+        .table-section {
+            width: 100%;
+            max-width: 900px;
+            margin-top: 10px;
+        }
+
+        .table-section h2 {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 400;
+            letter-spacing: 6px;
+            border-bottom: 1px solid #2a2a2a;
+            padding-bottom: 12px;
+            margin-bottom: 20px;
+            color: #f5e6a3;
+        }
+
+        .table-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px 15px;
+            background: #141414;
+            padding: 16px 20px;
+            border-radius: 12px;
+            border: 1px solid #222;
+        }
+
+        .grid-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 6px;
+            font-size: 1rem;
+            border-bottom: 1px dashed #222;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+
+        .grid-item .char {
+            font-weight: bold;
+            color: #f5e6a3;
+            min-width: 24px;
+        }
+
+        .grid-item .signal {
+            color: #b8a87a;
+            letter-spacing: 2px;
+        }
+
+        .grid-item:nth-child(4n) {
+            border-bottom: none;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 2.2rem;
+                letter-spacing: 4px;
+            }
+            #display {
+                font-size: 11px;
+                padding: 15px;
+                min-width: unset;
+                min-height: 300px;
+            }
+            .table-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 4px 10px;
+                padding: 12px;
+            }
+            .grid-item {
+                font-size: 0.9rem;
+            }
+            .ctrl-btn {
+                padding: 10px 20px;
+                font-size: 1rem;
+                min-width: 90px;
+            }
+            #toast {
+                font-size: 1rem;
+                padding: 10px 24px;
+                white-space: normal;
+            }
+        }
+
+        @media (max-width: 400px) {
+            #display {
+                font-size: 9px;
+                padding: 10px;
+                min-height: 250px;
+            }
+            .table-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 2px 6px;
+            }
+            .grid-item {
+                font-size: 0.8rem;
+            }
+            .button-group {
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>灯塔</h1>
+    <div id="status">✦ 准备就绪</div>
+
+    <pre id="display">          /\
+       /  \
+       ===
+   || □ ||
+       ===
+  ェェェェェ
+  ||  |□□|
+  ||  /□□\
+  ||  /□□□\
+  || /□□□□□\
+ェェェェェェェェェェェェ
+[][][][][][][][][][]</pre>
+
+    <div class="button-group">
+        <button class="ctrl-btn" id="replayBtn">⟳ 重新播放</button>
+        <button class="ctrl-btn" id="pauseBtn" disabled>暂停</button>
+    </div>
+
+    <div id="toast"></div>
+
+    <div class="table-section">
+        <h2>灯语</h2>
+        <div id="codeTable" class="table-grid"></div>
+    </div>
+
+    <script>
+        (function() {
+            // ---------- 灯塔 ASCII ----------
+            const LIGHT_ASCII = 
+`        /\\
+       /  \\
+       ===
+    >|| ■ ||<
+       ===
+  ェェェェェェェェ
+  ||  |□□|
+  ||  /□□\\
+  ||  /□□□\\
+  || /□□□□□\\
+ェェェェェェェェェェェェ
+[][][][][][][][][][]`;
+
+            const DARK_ASCII = 
+`        /\\
+       /  \\
+       ===
+     || □ ||
+       ===
+  ェェェェェェェェ
+  ||  |□□|
+  ||  /□□\\
+  ||  /□□□\\
+  || /□□□□□\\
+ェェェェェェェェェェェェ
+[][][][][][][][][][]`;
+
+            // ---------- 生成密码表 ----------
+            function buildCharMap() {
+                const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+                const map = {};
+                for (let i = 0; i < chars.length; i++) {
+                    const binary = i.toString(2).padStart(6, '0');
+                    const signal = binary.replace(/0/g, '·').replace(/1/g, '−');
+                    map[chars[i]] = signal;
+                }
+                return map;
+            }
+
+            const CHAR_MAP = buildCharMap();
+
+            // ---------- 渲染灯语表格 ----------
+            function renderTable() {
+                const container = document.getElementById('codeTable');
+                const entries = Object.entries(CHAR_MAP);
+                let html = '';
+                for (const [char, signal] of entries) {
+                    html += `<div class="grid-item"><span class="char">${char}</span><span class="signal">${signal}</span></div>`;
+                }
+                container.innerHTML = html;
+            }
+            renderTable();
+
+            // ---------- DOM 引用 ----------
+            const displayEl = document.getElementById('display');
+            const statusEl = document.getElementById('status');
+            const toastEl = document.getElementById('toast');
+            const replayBtn = document.getElementById('replayBtn');
+            const pauseBtn = document.getElementById('pauseBtn');
+
+            // ---------- 状态 ----------
+            let isPlaying = false;
+            let isPaused = false;
+            let currentTimeoutId = null;
+            let toastTimeoutId = null;
+            let currentEventIndex = 0;
+            let eventQueue = [];
+
+            // ---------- Toast ----------
+            function showToast(msg) {
+                if (toastTimeoutId) {
+                    clearTimeout(toastTimeoutId);
+                    toastTimeoutId = null;
+                }
+                toastEl.textContent = msg;
+                toastEl.classList.add('show');
+                toastTimeoutId = setTimeout(() => {
+                    toastEl.classList.remove('show');
+                    toastTimeoutId = null;
+                }, 1800);
+            }
+
+            // ---------- 灯光控制 ----------
+            function setLight() {
+                displayEl.innerHTML = LIGHT_ASCII;
+                displayEl.classList.add('light-on');
+            }
+
+            function setDark() {
+                displayEl.innerHTML = DARK_ASCII;
+                displayEl.classList.remove('light-on');
+            }
+
+            // ---------- 构建事件序列 ----------
+            function buildEvents(message) {
+                const events = [];
+                for (const ch of message) {
+                    const code = CHAR_MAP[ch];
+                    if (!code) continue;
+                    for (let i = 0; i < code.length; i++) {
+                        const bit = code[i];
+                        const isDot = (bit === '·');
+                        events.push({
+                            char: ch,
+                            bitIndex: i,
+                            totalBits: code.length,
+                            on: isDot ? 1 : 3,
+                            off: 1
+                        });
+                    }
+                    // 字符间隔：额外暗 2 秒（因为每位末尾已有 1 秒暗）
+                    events.push({
+                        char: ch,
+                        bitIndex: -1,
+                        on: 0,
+                        off: 2
+                    });
+                }
+                // 移除最后一个多余的字符间隔
+                if (events.length > 0 && events[events.length - 1].bitIndex === -1) {
+                    events.pop();
+                }
+                return events;
+            }
+
+            // ---------- 播放逻辑 ----------
+            function startPlay() {
+                if (isPlaying) return;
+                
+                const message = 'BV1LMMF6jEJo';
+                eventQueue = buildEvents(message);
+                if (eventQueue.length === 0) {
+                    setDark();
+                    statusEl.textContent = '无有效字符';
+                    return;
+                }
+
+                isPlaying = true;
+                isPaused = false;
+                pauseBtn.disabled = false;
+                pauseBtn.textContent = '暂停';
+                currentEventIndex = 0;
+                statusEl.textContent = '▶ 播放中';
+                playEvent(0);
+            }
+
+            function playEvent(idx) {
+                if (!isPlaying) {
+                    return;
+                }
+
+                if (isPaused) {
+                    statusEl.textContent = '已暂停';
+                    return;
+                }
+
+                if (idx >= eventQueue.length) {
+                    // 播放结束
+                    setDark();
+                    isPlaying = false;
+                    isPaused = false;
+                    pauseBtn.disabled = true;
+                    pauseBtn.textContent = '暂停';
+                    statusEl.textContent = '✓ 播放结束';
+                    showToast('播放结束');
+                    return;
+                }
+
+                currentEventIndex = idx;
+                const evt = eventQueue[idx];
+
+                if (evt.on > 0) {
+                    // 亮起
+                    setLight();
+                    statusEl.textContent = '▶ 播放中';
+                    currentTimeoutId = setTimeout(() => {
+                        // 暗下（位间隔）
+                        setDark();
+                        currentTimeoutId = setTimeout(() => {
+                            playEvent(idx + 1);
+                        }, evt.off * 1000);
+                    }, evt.on * 1000);
+                } else {
+                    // 纯暗（字符间隔）
+                    setDark();
+                    statusEl.textContent = '间隔';
+                    currentTimeoutId = setTimeout(() => {
+                        playEvent(idx + 1);
+                    }, evt.off * 1000);
+                }
+            }
+
+            // ---------- 暂停 / 继续切换 ----------
+            function togglePause() {
+                if (!isPlaying || pauseBtn.disabled) return;
+
+                if (isPaused) {
+                    // 继续
+                    isPaused = false;
+                    pauseBtn.textContent = '暂停';
+                    statusEl.textContent = '▶ 播放中';
+                    showToast('已继续');
+                    // 继续播放当前事件
+                    playEvent(currentEventIndex);
+                } else {
+                    // 暂停
+                    isPaused = true;
+                    pauseBtn.textContent = '继续';
+                    if (currentTimeoutId) {
+                        clearTimeout(currentTimeoutId);
+                        currentTimeoutId = null;
+                    }
+                    statusEl.textContent = '已暂停';
+                    showToast('已暂停');
+                }
+            }
+
+            // ---------- 重置 / 重新播放 ----------
+            function replay() {
+                // 停止当前播放与计时
+                if (currentTimeoutId) {
+                    clearTimeout(currentTimeoutId);
+                    currentTimeoutId = null;
+                }
+                
+                // 重置状态
+                isPlaying = false;
+                isPaused = false;
+                pauseBtn.disabled = true;
+                pauseBtn.textContent = '暂停';
+                currentEventIndex = 0;
+                eventQueue = [];
+                
+                setDark();
+                statusEl.textContent = '⟳ 重新开始';
+                showToast('已重新开始');
+
+                // 清除可能残留的 toast 超时
+                if (toastTimeoutId) {
+                    clearTimeout(toastTimeoutId);
+                    toastTimeoutId = null;
+                }
+
+                // 短暂延迟后自动开始播放
+                setTimeout(() => {
+                    if (!isPlaying) {
+                        startPlay();
+                    }
+                }, 350);
+            }
+
+            // ---------- 绑定事件 ----------
+            replayBtn.addEventListener('click', replay);
+            pauseBtn.addEventListener('click', togglePause);
+
+            // ---------- 页面加载时自动播放 ----------
+            window.addEventListener('load', () => {
+                setDark();
+                setTimeout(() => {
+                    startPlay();
+                }, 300);
+            });
+
+        })();
+    </script>
+
+</body>
+</html>
